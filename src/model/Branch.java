@@ -34,6 +34,38 @@ public class Branch {
     }
 
     public void removeLaptop(Laptop laptop){
-
+        if(laptopList.contains(laptop)) {
+            this.laptopList.remove(laptop);
+            System.out.println("Komputer usunięty poprawnie");
+        }
     }
+
+    public void sellLaptop(Laptop laptop){
+        if(laptopList.contains(laptop)) {
+            this.laptopList.remove(laptop);
+            System.out.println("Komputer usunięty poprawnie");
+        }
+    }
+
+    public void changeCondition(Laptop laptop, LaptopCondition condition){
+        laptop.setCondition(condition);
+        System.out.println("Stan zmieniono poprawnie");
+    }
+
+    public void changeYear(Laptop laptop, int year){
+        laptop.setYear(year);
+        System.out.println("Rok produkcji zmieniono poprawnie");
+    }
+
+    public int countByCondition(LaptopCondition condition2){
+        int licznik=0;
+
+        for(Laptop laptop : laptopList){
+            if(laptop.getCondition() == condition2)
+                licznik++;
+        }
+        return licznik;
+    }
+
+
 }

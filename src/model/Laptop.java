@@ -46,4 +46,16 @@ public class Laptop implements Comparable<Laptop>{
 
         return Integer.compare(this.year, inny.year);
     }
+
+    public void setCondition(LaptopCondition condition){
+        this.condition = condition;
+    }
+
+    public void setYear(int year){
+        this.year = year;
+    }
+
+    public LaptopCondition getCondition() {
+        return condition;
+    }
 }
