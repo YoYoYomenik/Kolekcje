@@ -12,7 +12,7 @@ public class Laptop implements Comparable<Laptop>{
     private String gpu;
     private int ramGB;
 
-    Laptop(String model, String brand, LaptopCondition condition, int year, double price, String ServiceTag, String cpu, String gpu, int ramGB) {
+    public Laptop(String model, String brand, LaptopCondition condition, int year, double price, String ServiceTag, String cpu, String gpu, int ramGB) {
         this.model = model;
         this.brand=brand;
         this.condition=condition;
