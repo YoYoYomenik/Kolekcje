@@ -58,4 +58,15 @@ public class Laptop implements Comparable<Laptop>{
     public LaptopCondition getCondition() {
         return condition;
     }
+
+    public String getModel(){
+        return this.model;
+    }
+
+    public double getPrice(){
+        return this.price;
+    }
+    public String getBrand(){
+        return this.brand;
+    }
 }

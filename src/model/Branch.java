@@ -1,6 +1,9 @@
 package model;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.Collections;
 
 public class Branch {
     private String branchName;
@@ -67,5 +70,73 @@ public class Branch {
         return licznik;
     }
 
+    public List<Laptop> sortByName(){
 
+        List<Laptop> sortedList = new ArrayList<>(laptopList);
+
+        sortedList.sort((l1, l2) -> l1.getModel().compareToIgnoreCase(l2.getModel()));
+        return sortedList;
+    }
+
+    public List<Laptop> sortByPrice(){
+
+        List<Laptop> sortedList = new ArrayList<>(laptopList);
+        sortedList.sort(Comparator.comparingDouble(Laptop::getPrice)); //ewentualnie dodac .reversed()
+        return sortedList;
+    }
+
+    public List<Laptop> search(String model){
+
+        List<Laptop> searchedList = new ArrayList<>();
+        Comparator<String> comparator = String.CASE_INSENSITIVE_ORDER;
+
+        for(Laptop laptop : laptopList){
+
+            if(comparator.compare(laptop.getModel(), model) == 0){
+                searchedList.add(laptop);
+            }
+        }
+
+        return searchedList;
+    }
+
+    public List<Laptop> searchPartial(String text){
+
+        List<Laptop> searchedList = new ArrayList<>();
+
+        for(Laptop laptop : laptopList){
+
+            if(laptop.getModel().toLowerCase().contains(text.toLowerCase()) || laptop.getBrand().toLowerCase().contains(text.toLowerCase())) {
+                searchedList.add(laptop);
+            }
+        }
+
+        return searchedList;
+    }
+
+    public Laptop max(){
+
+        List<Double> ceny = new ArrayList<>();
+
+        for(Laptop laptop : laptopList){
+            ceny.add(laptop.getPrice());
+        }
+
+        double max=Collections.max(ceny);
+
+        for(Laptop laptop : laptopList) {
+            if(laptop.getPrice()==max)
+                return laptop;
+        }
+
+        return null;
+    }
+
+    public void summary(){
+
+        for(Laptop laptop : laptopList){
+            laptop.print();
+            System.out.printf("---------------------------------------%n");
+        }
+    }
 }
