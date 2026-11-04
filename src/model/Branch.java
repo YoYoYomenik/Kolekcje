@@ -139,4 +139,13 @@ public class Branch {
             System.out.printf("---------------------------------------%n");
         }
     }
+
+    public boolean isEmpty() {
+        return laptopList.isEmpty();
+    }
+
+    public double getCapacity(){
+        double cap = (laptopList.size()/maxCapacity)*100;
+        return cap;
+    }
 }
