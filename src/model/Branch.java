@@ -145,7 +145,17 @@ public class Branch {
     }
 
     public double getCapacity(){
-        double cap = (laptopList.size()/maxCapacity)*100;
+        double cap = ((double)laptopList.size()/(double)maxCapacity)*100;
         return cap;
+    }
+
+    public int totalLaptopValue(){
+        int laptopy=0;
+
+        for(Laptop laptop : laptopList){
+            laptopy++;
+        }
+
+        return laptopy;
     }
 }

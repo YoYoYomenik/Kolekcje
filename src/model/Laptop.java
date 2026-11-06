@@ -66,6 +66,7 @@ public class Laptop implements Comparable<Laptop>{
     public double getPrice(){
         return this.price;
     }
+
     public String getBrand(){
         return this.brand;
     }

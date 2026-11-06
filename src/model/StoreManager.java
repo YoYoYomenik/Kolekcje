@@ -12,9 +12,10 @@ public class StoreManager {
         this.branches=new HashMap<>();
     }
 
-    public void addBranch(String name, int capacity){
+    public Branch addBranch(String name, int capacity){
         Branch branch = new Branch(name, capacity);
         branches.put(name, branch);
+        return branch;
     }
 
     public void removeBranch(String name){
@@ -40,9 +41,10 @@ public class StoreManager {
 
             String name = entry.getKey();
             Branch branch = entry.getValue();
+            double cap=branch.getCapacity();
 
             System.out.printf("Nazwa oddziału: %s%n", name);
-            System.out.printf("Procentowe zapełnienie: %f%% %n", branch.getCapacity());
+            System.out.printf("Procentowe zapełnienie: %f%% %n", cap);
             System.out.println("-----------------------------------------------------");
         }
     }
