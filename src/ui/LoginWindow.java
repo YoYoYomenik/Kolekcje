@@ -5,6 +5,7 @@ import java.awt.*;
 public class LoginWindow extends JFrame{
     private final JTextField login = new JTextField(18);
     private final JPasswordField haslo = new JPasswordField(18);
+    private final AuthenticationService authenticationService = new AuthenticationService();
 
     public LoginWindow(){
         setTitle("Logowanie");
@@ -33,15 +34,26 @@ public class LoginWindow extends JFrame{
 
     private void handleLogin() {
         String username = login.getText().trim();
-        char[] password = haslo.getPassword();
+        String password = new String(haslo.getPassword());
 
-        if (username.isEmpty() || password.length == 0) {
+        if (username.isEmpty() || password.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Wpisz login i hasło.", "Brak danych", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        // W tym miejscu później sprawdzisz dane przez osobną klasę logiki.
-        JOptionPane.showMessageDialog(this, "Pola zostały wypełnione.");
+        try {
+            UserAccount account =
+                    authenticationService.authenticate(username, password);
+
+            // Po poprawnym logowaniu przełączysz tutaj widok
+        } catch (InvalidCredentialsException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    ex.getMessage(),
+                    "Błąd logowania",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     public static void main(String[] args) {
