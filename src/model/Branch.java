@@ -158,4 +158,9 @@ public class Branch {
 
         return laptopy;
     }
+
+    public String getBranchName() {
+        return branchName;
+    }
+
 }

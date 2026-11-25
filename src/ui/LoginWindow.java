@@ -42,17 +42,11 @@ public class LoginWindow extends JFrame{
         }
 
         try {
-            UserAccount account =
-                    authenticationService.authenticate(username, password);
+            UserAccount account = authenticationService.authenticate(username, password);
 
             // Po poprawnym logowaniu przełączysz tutaj widok
         } catch (InvalidCredentialsException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    ex.getMessage(),
-                    "Błąd logowania",
-                    JOptionPane.ERROR_MESSAGE
-            );
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Błąd logowania", JOptionPane.ERROR_MESSAGE);
         }
     }
 
