@@ -1,7 +1,9 @@
 import model.Branch;
 import model.Laptop;
-import model.StoreManager;
 import model.LaptopCondition;
+import model.StoreManager;
+import ui.InvalidContactException;
+import ui.InvalidCredentialsException;
 
 import javax.swing.*;
 import javax.swing.table.AbstractTableModel;
@@ -14,25 +16,31 @@ import java.util.Locale;
 public class ClientPanel extends JPanel {
 
     private final BranchTableModel branchModel;
-    private final LaptopTableModel laptopModel = new LaptopTableModel();
+    private final LaptopTableModel laptopModel;
+    private final ClientRequestService requestService;
 
     private final JTable branchTable;
     private final JTable laptopTable;
 
-    public ClientPanel(StoreManager storeManager) {
+    public ClientPanel(
+            StoreManager storeManager,
+            ClientRequestService requestService
+    ) {
+        this.requestService = requestService;
+        this.laptopModel = new LaptopTableModel(requestService);
+
         setLayout(new BorderLayout(8, 8));
 
-        // Model oddziałów dostaje listę z menedżera sklepu.
         branchModel = new BranchTableModel(storeManager.getBranches());
 
         branchTable = new JTable(branchModel);
         laptopTable = new JTable(laptopModel);
 
-        // Pozwala sortować po kliknięciu nagłówka kolumny.
         branchTable.setAutoCreateRowSorter(true);
         laptopTable.setAutoCreateRowSorter(true);
 
-        JButton sortLoadButton = new JButton("Sortuj oddziały według zapełnienia");
+        JButton sortLoadButton =
+                new JButton("Sortuj oddziały według zapełnienia");
         sortLoadButton.addActionListener(event -> sortBranchesByLoad());
 
         JTextField searchField = new JTextField(16);
@@ -52,7 +60,9 @@ public class ClientPanel extends JPanel {
             Object selected = conditionBox.getSelectedItem();
 
             if (selected instanceof LaptopCondition) {
-                laptopModel.setConditionFilter((LaptopCondition) selected);
+                laptopModel.setConditionFilter(
+                        (LaptopCondition) selected
+                );
             } else {
                 laptopModel.setConditionFilter(null);
             }
@@ -64,22 +74,48 @@ public class ClientPanel extends JPanel {
         topPanel.add(searchField);
         topPanel.add(new JLabel("Stan:"));
         topPanel.add(conditionBox);
-
         add(topPanel, BorderLayout.NORTH);
 
         JPanel branchesPanel = new JPanel(new BorderLayout(5, 5));
         branchesPanel.add(new JLabel("Oddziały"), BorderLayout.NORTH);
-        branchesPanel.add(new JScrollPane(branchTable), BorderLayout.CENTER);
+        branchesPanel.add(
+                new JScrollPane(branchTable),
+                BorderLayout.CENTER
+        );
 
         JPanel laptopsPanel = new JPanel(new BorderLayout(5, 5));
-        laptopsPanel.add(new JLabel("Laptopy w wybranym oddziale"), BorderLayout.NORTH);
-        laptopsPanel.add(new JScrollPane(laptopTable), BorderLayout.CENTER);
+        laptopsPanel.add(
+                new JLabel("Laptopy w wybranym oddziale"),
+                BorderLayout.NORTH
+        );
+        laptopsPanel.add(
+                new JScrollPane(laptopTable),
+                BorderLayout.CENTER
+        );
 
-        JSplitPane tables = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, branchesPanel, laptopsPanel);
+        JSplitPane tables = new JSplitPane(
+                JSplitPane.HORIZONTAL_SPLIT,
+                branchesPanel,
+                laptopsPanel
+        );
         tables.setResizeWeight(0.35);
         add(tables, BorderLayout.CENTER);
 
-        // Po zaznaczeniu oddziału odświeżamy tabelę laptopów.
+        JButton reserveButton = new JButton("Zarezerwuj laptop");
+        reserveButton.addActionListener(
+                event -> reserveSelectedLaptop()
+        );
+
+        JButton contactButton = new JButton("Poproś o kontakt");
+        contactButton.addActionListener(
+                event -> requestContactForSelectedLaptop()
+        );
+
+        JPanel actionsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        actionsPanel.add(reserveButton);
+        actionsPanel.add(contactButton);
+        add(actionsPanel, BorderLayout.SOUTH);
+
         branchTable.getSelectionModel().addListSelectionListener(event -> {
             if (event.getValueIsAdjusting()) {
                 return;
@@ -88,16 +124,18 @@ public class ClientPanel extends JPanel {
             int selectedViewRow = branchTable.getSelectedRow();
 
             if (selectedViewRow >= 0) {
-                // Potrzebne, ponieważ tabela może być posortowana.
-                int selectedModelRow = branchTable.convertRowIndexToModel(selectedViewRow);
+                int selectedModelRow =
+                        branchTable.convertRowIndexToModel(selectedViewRow);
 
-                Branch selectedBranch = branchModel.getBranchAt(selectedModelRow);
+                Branch selectedBranch =
+                        branchModel.getBranchAt(selectedModelRow);
 
                 laptopModel.setLaptops(selectedBranch.sortByName());
+            } else {
+                laptopModel.setLaptops(Collections.emptyList());
             }
         });
 
-        // Po uruchomieniu od razu wybieramy pierwszy oddział, jeśli istnieje.
         if (branchModel.getRowCount() > 0) {
             branchTable.setRowSelectionInterval(0, 0);
         }
@@ -105,13 +143,119 @@ public class ClientPanel extends JPanel {
 
     private void sortBranchesByLoad() {
         branchTable.getRowSorter().setSortKeys(
-                Collections.singletonList(new RowSorter.SortKey(1, SortOrder.DESCENDING)
+                Collections.singletonList(
+                        new RowSorter.SortKey(
+                                1,
+                                SortOrder.DESCENDING
+                        )
                 )
         );
     }
 
-    private static class BranchTableModel extends AbstractTableModel {
-        private final String[] columns = {"Oddział", "Zapełnienie (%)"};
+    private Laptop getSelectedLaptop() {
+        int viewRow = laptopTable.getSelectedRow();
+
+        if (viewRow < 0) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Najpierw wybierz laptopa."
+            );
+            return null;
+        }
+
+        int modelRow =
+                laptopTable.convertRowIndexToModel(viewRow);
+
+        return laptopModel.getLaptopAt(modelRow);
+    }
+
+    private Branch getSelectedBranch() {
+        int viewRow = branchTable.getSelectedRow();
+
+        if (viewRow < 0) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Najpierw wybierz oddział."
+            );
+            return null;
+        }
+
+        int modelRow =
+                branchTable.convertRowIndexToModel(viewRow);
+
+        return branchModel.getBranchAt(modelRow);
+    }
+
+    private void reserveSelectedLaptop() {
+        Laptop laptop = getSelectedLaptop();
+
+        if (laptop == null) {
+            return;
+        }
+
+        if (!requestService.reserve(laptop)) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Nie można zarezerwować laptopa. "
+                            + "Może być już zarezerwowany albo niesprawny."
+            );
+            return;
+        }
+
+        laptopModel.refreshReservationStatus();
+
+        JOptionPane.showMessageDialog(
+                this,
+                "Laptop został zarezerwowany."
+        );
+    }
+
+    private void requestContactForSelectedLaptop() {
+        Laptop laptop = getSelectedLaptop();
+
+        if (laptop == null) {
+            return;
+        }
+
+        Branch branch = getSelectedBranch();
+
+        if (branch == null) {
+            return;
+        }
+
+        String contact = JOptionPane.showInputDialog(
+                this,
+                "Podaj swój adres e-mail lub numer telefonu:"
+        );
+
+        if (contact == null) {
+            return;
+        }
+
+        try {
+            requestService.requestContact(branch, laptop, contact);
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Prośba o kontakt została zapisana."
+            );
+        } catch (InvalidContactException exception) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    exception.getMessage(),
+                    "Nieprawidłowe dane",
+                    JOptionPane.WARNING_MESSAGE
+            );
+        }
+    }
+
+    private static class BranchTableModel
+            extends AbstractTableModel {
+
+        private final String[] columns = {
+                "Oddział",
+                "Zapełnienie (%)"
+        };
 
         private final List<Branch> branches;
 
@@ -147,10 +291,7 @@ public class ClientPanel extends JPanel {
 
         @Override
         public Class<?> getColumnClass(int column) {
-            if (column == 1) {
-                return Double.class;
-            }
-            return String.class;
+            return column == 1 ? Double.class : String.class;
         }
 
         private Branch getBranchAt(int row) {
@@ -158,16 +299,30 @@ public class ClientPanel extends JPanel {
         }
     }
 
-    private static class LaptopTableModel extends AbstractTableModel {
+    private static class LaptopTableModel
+            extends AbstractTableModel {
+
         private final String[] columns = {
-                "Marka", "Model", "Cena", "Stan techniczny"
+                "Marka",
+                "Model",
+                "Cena",
+                "Stan techniczny",
+                "Rezerwacja"
         };
 
         private final List<Laptop> allLaptops = new ArrayList<>();
         private final List<Laptop> visibleLaptops = new ArrayList<>();
 
+        private final ClientRequestService requestService;
+
         private String searchText = "";
-        private LaptopCondition conditionFilter = null;
+        private LaptopCondition conditionFilter;
+
+        private LaptopTableModel(
+                ClientRequestService requestService
+        ) {
+            this.requestService = requestService;
+        }
 
         @Override
         public int getRowCount() {
@@ -197,6 +352,10 @@ public class ClientPanel extends JPanel {
                     return laptop.getPrice();
                 case 3:
                     return laptop.getCondition();
+                case 4:
+                    return requestService.isReserved(laptop)
+                            ? "Zarezerwowany"
+                            : "Dostępny";
                 default:
                     return "";
             }
@@ -213,6 +372,14 @@ public class ClientPanel extends JPanel {
             return String.class;
         }
 
+        private Laptop getLaptopAt(int row) {
+            return visibleLaptops.get(row);
+        }
+
+        private void refreshReservationStatus() {
+            fireTableDataChanged();
+        }
+
         private void setLaptops(List<Laptop> laptops) {
             allLaptops.clear();
             allLaptops.addAll(laptops);
@@ -224,7 +391,9 @@ public class ClientPanel extends JPanel {
             applyFilters();
         }
 
-        private void setConditionFilter(LaptopCondition condition) {
+        private void setConditionFilter(
+                LaptopCondition condition
+        ) {
             conditionFilter = condition;
             applyFilters();
         }
@@ -232,12 +401,17 @@ public class ClientPanel extends JPanel {
         private void applyFilters() {
             visibleLaptops.clear();
 
-            String phrase = searchText.trim().toLowerCase(Locale.ROOT);
+            String phrase =
+                    searchText.trim().toLowerCase(Locale.ROOT);
 
             for (Laptop laptop : allLaptops) {
                 boolean matchesText =
-                        laptop.getBrand().toLowerCase(Locale.ROOT).contains(phrase)
-                                || laptop.getModel().toLowerCase(Locale.ROOT).contains(phrase);
+                        laptop.getBrand()
+                                .toLowerCase(Locale.ROOT)
+                                .contains(phrase)
+                                || laptop.getModel()
+                                .toLowerCase(Locale.ROOT)
+                                .contains(phrase);
 
                 boolean matchesCondition =
                         conditionFilter == null

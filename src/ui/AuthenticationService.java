@@ -17,9 +17,7 @@ public class AuthenticationService {
         UserAccount account = accounts.get(username);
 
         if (account == null || !account.passwordMatches(password)) {
-            throw new InvalidCredentialsException(
-                    "Nieprawidłowy login lub hasło."
-            );
+            throw new InvalidCredentialsException("Nieprawidłowy login lub hasło.");
         }
 
         return account;

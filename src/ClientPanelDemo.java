@@ -28,7 +28,8 @@ public class ClientPanelDemo {
 
             JFrame frame = new JFrame("Panel klienta");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setContentPane(new ClientPanel(manager));
+            ClientRequestService requestService = new ClientRequestService();
+            frame.setContentPane(new ClientPanel(manager, requestService));
             frame.setSize(1000, 600);
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
