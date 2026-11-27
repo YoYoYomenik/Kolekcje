@@ -55,11 +55,20 @@ public class Main {
                 2023, 3200.0, "WAR001", "Intel i5", "Intel Iris Xe", 16));
         warszawa.addLaptop(new Laptop("IdeaPad", "Lenovo", LaptopCondition.W_naprawie,
                 2022, 2400.0, "WAR002", "AMD Ryzen 5", "Radeon", 8));
-        manager.addBranch("Łódź", 5);
+        Branch lodz = manager.addBranch("Łódź", 5);
+        lodz.addLaptop(new Laptop("ThinkPad", "Lenovo", LaptopCondition.Uszkodzony,
+                2020, 1800.0, "LEN001", "Intel i7", "Intel UHD", 16));
         System.out.println("\nLiczba pustych oddziałów: " + manager.findEmpty().size());
-        manager.summary();
+        //manager.summary();
+        warszawa.summary();
+        //lodz.summary();
+
+        warszawa.zajecia2();
+        warszawa.summary();
+        //lodz.summary();
+
         manager.removeBranch("Łódź");
         System.out.println("--- Oddziały po usunięciu Łodzi ---");
-        manager.summary();
+        //manager.summary();
     }
 }

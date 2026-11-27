@@ -158,4 +158,19 @@ public class Branch {
 
         return laptopy;
     }
+
+    public void zajecia2(){
+        double maks=0;
+        for(Laptop laptop : laptopList){
+            if(laptop.getPrice()>=maks) {
+                maks = laptop.getPrice();
+            }
+        }
+
+        for(Laptop laptop : laptopList){
+            if(laptop.getPrice()==maks){
+                laptop.setCondition(LaptopCondition.W_trakcie_testow);
+            }
+        }
+    }
 }
