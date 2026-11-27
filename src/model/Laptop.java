@@ -70,4 +70,8 @@ public class Laptop implements Comparable<Laptop>{
     public String getBrand(){
         return this.brand;
     }
+
+    public void setPrice(double price1){
+        this.price=price1;
+    }
 }

@@ -173,4 +173,9 @@ public class Branch {
             }
         }
     }
+
+    public String getBranchName() {
+        return branchName;
+    }
+
 }

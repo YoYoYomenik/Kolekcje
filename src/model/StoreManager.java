@@ -48,4 +48,8 @@ public class StoreManager {
             System.out.println("-----------------------------------------------------");
         }
     }
+
+    public List<Branch> getBranches() {
+        return new ArrayList<>(branches.values());
+    }
 }
