@@ -2,9 +2,14 @@ import model.Branch;
 import model.Laptop;
 import model.LaptopCondition;
 import model.StoreManager;
+import ui.*;
+
+
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
 
 public class Main {
-    public static void main(String[] args) {
+        /*----------LAB2---------
         Laptop dell = new Laptop("Latitude", "Dell", LaptopCondition.Sprawny,
                 2022, 2500.0, "DELL001", "Intel i5", "Intel Iris Xe", 16);
         Laptop lenovo = new Laptop("ThinkPad", "Lenovo", LaptopCondition.Uszkodzony,
@@ -61,5 +66,73 @@ public class Main {
         manager.removeBranch("Łódź");
         System.out.println("--- Oddziały po usunięciu Łodzi ---");
         manager.summary();
+    }*/
+
+        public static void main(String[] args) {
+            SwingUtilities.invokeLater(() -> {
+                // Tworzymy wspólny magazyn danych aplikacji.
+                StoreManager manager = createDemoStore();
+
+                // Tworzymy usługę raz — oba panele dostaną tę samą instancję.
+                ClientRequestService requestService =
+                        new ClientRequestService();
+
+                // Uruchamiamy ekran logowania.
+                LoginFrame loginFrame =
+                        new LoginFrame(manager, requestService);
+
+                loginFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+                loginFrame.pack();
+                loginFrame.setLocationRelativeTo(null);
+                loginFrame.setVisible(true);
+            });
+        }
+
+        private static StoreManager createDemoStore() {
+            StoreManager manager = new StoreManager();
+
+            // Dodajemy przykładowe oddziały.
+            Branch radomsko = manager.addBranch("Radomsko", 10);
+            Branch lodz = manager.addBranch("Łódź", 5);
+
+            // Dodajemy przykładowe laptopy do Radomska.
+            radomsko.addLaptop(new Laptop(
+                    "Latitude",
+                    "Dell",
+                    LaptopCondition.Sprawny,
+                    2022,
+                    2500.0,
+                    "DELL001",
+                    "Intel i5",
+                    "Intel Iris Xe",
+                    16
+            ));
+
+            radomsko.addLaptop(new Laptop(
+                    "ThinkPad",
+                    "Lenovo",
+                    LaptopCondition.Uszkodzony,
+                    2020,
+                    1800.0,
+                    "LEN001",
+                    "Intel i7",
+                    "Intel UHD",
+                    16
+            ));
+
+            // Dodajemy przykładowego laptopa do Łodzi.
+            lodz.addLaptop(new Laptop(
+                    "Pavilion",
+                    "HP",
+                    LaptopCondition.W_naprawie,
+                    2021,
+                    2100.0,
+                    "HP001",
+                    "AMD Ryzen 5",
+                    "Radeon",
+                    8
+            ));
+
+            return manager;
+        }
     }
-}

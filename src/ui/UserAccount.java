@@ -22,4 +22,8 @@ public class UserAccount {
     boolean passwordMatches(String enteredPassword){
         return password.equals(enteredPassword);
     }
+
+    public UserRole getRole(){
+        return role;
+    }
 }

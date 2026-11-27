@@ -1,4 +1,6 @@
 import model.*;
+import ui.AdminPanel;
+import ui.ClientRequestService;
 
 import javax.swing.*;
 
@@ -29,7 +31,7 @@ public class ClientPanelDemo {
             JFrame frame = new JFrame("Panel klienta");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             ClientRequestService requestService = new ClientRequestService();
-            frame.setContentPane(new ClientPanel(manager, requestService));
+            frame.setContentPane(new AdminPanel(manager, requestService));
             frame.setSize(1000, 600);
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);

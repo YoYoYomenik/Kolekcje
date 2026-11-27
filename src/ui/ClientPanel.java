@@ -1,9 +1,9 @@
+package ui;
+
 import model.Branch;
 import model.Laptop;
 import model.LaptopCondition;
 import model.StoreManager;
-import ui.InvalidContactException;
-import ui.InvalidCredentialsException;
 
 import javax.swing.*;
 import javax.swing.table.AbstractTableModel;
