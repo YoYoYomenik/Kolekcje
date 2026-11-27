@@ -2,9 +2,15 @@ import model.Branch;
 import model.Laptop;
 import model.LaptopCondition;
 import model.StoreManager;
+import ui.ClientRequestService;
+import ui.LoginFrame;
+
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
 
 public class Main {
-    public static void main(String[] args) {
+    /*public static void main(String[] args) {
+
         Laptop dell = new Laptop("Latitude", "Dell", LaptopCondition.Sprawny,
                 2022, 2500.0, "DELL001", "Intel i5", "Intel Iris Xe", 16);
         Laptop lenovo = new Laptop("ThinkPad", "Lenovo", LaptopCondition.Uszkodzony,
@@ -100,7 +106,7 @@ public class Main {
 
             // Dodajemy przykładowe oddziały.
             Branch radomsko = manager.addBranch("Radomsko", 10);
-            Branch lodz = manager.addBranch("Łódź", 5);
+            Branch lodz = manager.addBranch("Łódź", 10);
 
             // Dodajemy przykładowe laptopy do Radomska.
             radomsko.addLaptop(new Laptop(

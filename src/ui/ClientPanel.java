@@ -39,8 +39,7 @@ public class ClientPanel extends JPanel {
         branchTable.setAutoCreateRowSorter(true);
         laptopTable.setAutoCreateRowSorter(true);
 
-        JButton sortLoadButton =
-                new JButton("Sortuj oddziały według zapełnienia");
+        JButton sortLoadButton = new JButton("Sortuj oddziały według zapełnienia");
         sortLoadButton.addActionListener(event -> sortBranchesByLoad());
 
         JTextField searchField = new JTextField(16);
@@ -68,12 +67,16 @@ public class ClientPanel extends JPanel {
             }
         });
 
+        JButton findMaxButton = new JButton("Znajdź najdroższy laptop");
+        findMaxButton.addActionListener(event -> {findLaptop();});
+
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         topPanel.add(sortLoadButton);
         topPanel.add(new JLabel("Marka lub model:"));
         topPanel.add(searchField);
         topPanel.add(new JLabel("Stan:"));
         topPanel.add(conditionBox);
+        topPanel.add(findMaxButton);
         add(topPanel, BorderLayout.NORTH);
 
         JPanel branchesPanel = new JPanel(new BorderLayout(5, 5));
@@ -150,6 +153,27 @@ public class ClientPanel extends JPanel {
                         )
                 )
         );
+    }
+
+    private void findLaptop() {
+        int viewRow = branchTable.getSelectedRow();
+
+        int modelRow = branchTable.convertRowIndexToModel(viewRow);
+        Branch selectedBranch = branchModel.getBranchAt(modelRow);
+
+        Laptop mostExpensiveLaptop = selectedBranch.max();
+
+        JOptionPane.showMessageDialog(
+                this,
+                "Najdroższy laptop w oddziale "
+                        + selectedBranch.getBranchName()
+                        + ":\n"
+                        + mostExpensiveLaptop.getBrand()
+                        + " "
+                        + mostExpensiveLaptop.getModel()
+                        + "\nCena: "
+                        + mostExpensiveLaptop.getPrice() + " zł",
+                "Najdroższy laptop", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private Laptop getSelectedLaptop() {
