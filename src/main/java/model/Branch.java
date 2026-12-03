@@ -4,23 +4,28 @@ import java.util.List;
 import java.util.Comparator;
 import java.util.Locale;
 import java.util.Collections;
+import java.io.Serializable;
 
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "branch")
 
-public class Branch {
+public class Branch implements Serializable{
+    private static final long serialVersionUID = 1L;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Enumerated(EnumType.STRING)
     private String branchName;
     @OneToMany(mappedBy = "branch")
     private List<Laptop> laptopList;
     private int maxCapacity;
+
+    protected Branch() {
+        // Konstruktor wymagany przez Hibernate/JPA
+    }
 
     public Branch(String branchName, int maxCapacity)
     {
@@ -197,6 +202,10 @@ public class Branch {
 
     public long getId(){
         return id;
+    }
+
+    public int getMaxCapacity() {
+        return maxCapacity;
     }
 
 }

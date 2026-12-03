@@ -87,12 +87,10 @@ public class Main {
                 StoreManager manager = createDemoStore();
 
                 // Tworzymy usługę raz — oba panele dostaną tę samą instancję.
-                ClientRequestService requestService =
-                        new ClientRequestService();
+                ClientRequestService requestService = new ClientRequestService();
 
                 // Uruchamiamy ekran logowania.
-                LoginFrame loginFrame =
-                        new LoginFrame(manager, requestService);
+                LoginFrame loginFrame = new LoginFrame(manager, requestService);
 
                 loginFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
                 loginFrame.pack();
@@ -105,6 +103,8 @@ public class Main {
             StoreManager manager = new StoreManager();
 
             // Dodajemy przykładowe oddziały.
+            /*
+
             Branch radomsko = manager.addBranch("Radomsko", 10);
             Branch lodz = manager.addBranch("Łódź", 10);
 
@@ -145,6 +145,7 @@ public class Main {
                     "Radeon",
                     8
             ));
+            */
 
             return manager;
         }

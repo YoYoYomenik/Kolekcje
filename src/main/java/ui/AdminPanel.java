@@ -4,12 +4,14 @@ import model.Branch;
 import model.Laptop;
 import model.LaptopCondition;
 import model.StoreManager;
+import repository.*;
 
 import javax.swing.*;
 import javax.swing.table.AbstractTableModel;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import persistence.JpaUtil;
 
 public class AdminPanel extends JPanel {
 
@@ -22,14 +24,16 @@ public class AdminPanel extends JPanel {
     private final JTable branchTable;
     private final JTable laptopTable;
 
-    public AdminPanel(StoreManager storeManager,
-                      ClientRequestService requestService) {
+    private final BranchRepository branchRepository = new BranchRepository();
+    private final LaptopRepository laptopRepository = new LaptopRepository();
+
+    public AdminPanel(StoreManager storeManager, ClientRequestService requestService) {
         this.storeManager = storeManager;
         this.requestService = requestService;
 
         setLayout(new BorderLayout(8, 8));
 
-        branchModel = new BranchTableModel(storeManager.getBranches());
+        branchModel = new BranchTableModel(branchRepository.findAllWithLaptops());
         laptopModel = new LaptopTableModel(requestService);
 
         branchTable = new JTable(branchModel);
@@ -61,15 +65,10 @@ public class AdminPanel extends JPanel {
         branchesPanel.add(new JScrollPane(branchTable), BorderLayout.CENTER);
 
         JPanel laptopsPanel = new JPanel(new BorderLayout(5, 5));
-        laptopsPanel.add(new JLabel("Laptopy w wybranym oddziale"),
-                BorderLayout.NORTH);
+        laptopsPanel.add(new JLabel("Laptopy w wybranym oddziale"), BorderLayout.NORTH);
         laptopsPanel.add(new JScrollPane(laptopTable), BorderLayout.CENTER);
 
-        JSplitPane tables = new JSplitPane(
-                JSplitPane.HORIZONTAL_SPLIT,
-                branchesPanel,
-                laptopsPanel
-        );
+        JSplitPane tables = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, branchesPanel, laptopsPanel);
         tables.setResizeWeight(0.35);
 
         add(tables, BorderLayout.CENTER);
@@ -84,7 +83,7 @@ public class AdminPanel extends JPanel {
             if (selectedBranch == null) {
                 laptopModel.setLaptops(new ArrayList<>());
             } else {
-                laptopModel.setLaptops(selectedBranch.sortByName());
+                refreshLaptops();
             }
         });
 
@@ -186,7 +185,7 @@ public class AdminPanel extends JPanel {
         if (answer == JOptionPane.YES_OPTION) {
             storeManager.removeBranch(branch.getBranchName());
             laptopModel.setLaptops(new ArrayList<>());
-            refreshBranches();
+            refreshBranchTable();
         }
     }
 
@@ -245,8 +244,7 @@ public class AdminPanel extends JPanel {
             String brand = brandField.getText().trim();
             String model = modelField.getText().trim();
             double price = Double.parseDouble(priceField.getText().trim());
-            LaptopCondition condition =
-                    (LaptopCondition) conditionBox.getSelectedItem();
+            LaptopCondition condition = (LaptopCondition) conditionBox.getSelectedItem();
             int year = Integer.parseInt(yearField.getText().trim());
             String serviceTag = serviceTagField.getText().trim();
             String cpu = cpuField.getText().trim();
@@ -275,7 +273,10 @@ public class AdminPanel extends JPanel {
                     ram
             );
 
-            branch.addLaptop(laptop);
+
+            laptopRepository.add(laptop, branch.getId());
+            refreshBranchTable();
+            selectBranchById(branch.getId());
             refreshLaptops();
 
         } catch (NumberFormatException exception) {
@@ -342,9 +343,7 @@ public class AdminPanel extends JPanel {
             }
 
             laptop.setPrice(newPrice);
-            laptop.setCondition(
-                    (LaptopCondition) conditionBox.getSelectedItem()
-            );
+            laptop.setCondition((LaptopCondition) conditionBox.getSelectedItem());
 
             refreshLaptops();
 
@@ -404,8 +403,25 @@ public class AdminPanel extends JPanel {
         if (branch == null) {
             laptopModel.setLaptops(new ArrayList<>());
         } else {
-            laptopModel.setLaptops(branch.sortByName());
+            laptopModel.setLaptops(laptopRepository.findByBranchId(branch.getId()));
         }
+    }
+
+    private void selectBranchById(Long branchId) {
+        for (int modelRow = 0; modelRow < branchModel.getRowCount(); modelRow++) {
+            if (branchModel.getBranchAt(modelRow).getId() == branchId) {
+                int viewRow = branchTable.convertRowIndexToView(modelRow);
+
+                if (viewRow >= 0) {
+                    branchTable.setRowSelectionInterval(viewRow, viewRow);
+                }
+                return;
+            }
+        }
+    }
+
+    private void refreshBranchTable() {
+        branchModel.setBranches(branchRepository.findAllWithLaptops());
     }
 
     private static class BranchTableModel extends AbstractTableModel {

@@ -7,36 +7,40 @@ import jakarta.persistence.Id;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.*;
+import java.io.Serializable;
 
 @Entity
 @Table(name = "laptop")
 
-public class Laptop implements Comparable<Laptop>{
+public class Laptop implements Comparable<Laptop>, Serializable{
+    private static final long serialVersionUID = 1L;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Enumerated(EnumType.STRING)
+
     private String model;
-    @Enumerated(EnumType.STRING)
     private String brand;
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private LaptopCondition condition;
 
+    @Column(name = "production_year", nullable = false)
     private int year;
     private double price;
-    @Enumerated(EnumType.STRING)
     private String ServiceTag;
-    @Enumerated(EnumType.STRING)
     private String cpu;
-    @Enumerated(EnumType.STRING)
     private String gpu;
     private int ramGB;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "branch_id", nullable = false)
     private Branch branch;
+
+    // Konstruktor wymagany przez JPA/Hibernate
+    protected Laptop() {
+    }
 
     public Laptop(String model, String brand, LaptopCondition condition, int year, double price, String ServiceTag, String cpu, String gpu, int ramGB) {
         this.model = model;
@@ -81,6 +85,10 @@ public class Laptop implements Comparable<Laptop>{
         this.year = year;
     }
 
+    public int getYear(){
+        return year;
+    }
+
     public LaptopCondition getCondition() {
         return condition;
     }
@@ -107,6 +115,26 @@ public class Laptop implements Comparable<Laptop>{
 
     public void setBranch(Branch branch){
         this.branch = branch;
+    }
+
+    public String getSerialNumber(){
+        return ServiceTag;
+    }
+
+    public String getProcessor(){
+        return cpu;
+    }
+
+    public String getGraphicsCard(){
+        return gpu;
+    }
+
+    public int getRam(){
+        return ramGB;
+    }
+
+    public Long getId() {
+        return id;
     }
 
 }

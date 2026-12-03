@@ -5,11 +5,18 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
+import service.SerializationService;
+import java.io.IOException;
+import service.CsvService;
+import java.io.IOException;
 
 
 public class StoreManager {
     //private Map<String, Branch> branches;
     private final BranchRepository branchRepository;
+
+    private final SerializationService serializationService = new SerializationService();
+    private final CsvService csvService = new CsvService();
 
     public StoreManager(){
         this.branchRepository = new BranchRepository();
@@ -56,6 +63,26 @@ public class StoreManager {
     }
 
     public List<Branch> getBranches() {
-        return branchRepository.findAll();
+        return branchRepository.findAllWithLaptops();
+    }
+
+    public void saveToBinaryFile(String fileName) throws IOException {
+        List<Branch> branches = branchRepository.findAllWithLaptops();
+        serializationService.saveBranches(branches, fileName);
+    }
+
+    public List<Branch> readFromBinaryFile(String fileName)
+            throws IOException, ClassNotFoundException {
+        return serializationService.loadBranches(fileName);
+    }
+
+    public void exportBranchToCsv(Branch branch, String fileName)
+            throws IOException {
+        csvService.exportBranch(branch, fileName);
+    }
+
+    public Branch importBranchFromCsv(String fileName)
+            throws IOException {
+        return csvService.importBranch(fileName);
     }
 }

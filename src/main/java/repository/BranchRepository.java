@@ -51,13 +51,24 @@ public class BranchRepository {
     }
 
     public List<Branch> findAllWithLaptops() {
-        EntityManager em = JpaUtil.createEntityManager();
-
-        try {
+        try (EntityManager em = JpaUtil.createEntityManager()) {
             return em.createQuery(
-                    "SELECT DISTINCT b FROM Branch b LEFT JOIN FETCH b.laptops",
+                    "SELECT DISTINCT b FROM Branch b LEFT JOIN FETCH b.laptopList",
                     Branch.class
             ).getResultList();
+        }
+    }
+
+    public Branch findByIdWithLaptops(Long id) {
+        EntityManager em = JpaUtil.createEntityManager();
+        try {
+            return em.createQuery(
+                            "SELECT DISTINCT b FROM Branch b " +
+                                    "LEFT JOIN FETCH b.laptopList WHERE b.id = :id",
+                            Branch.class
+                    )
+                    .setParameter("id", id)
+                    .getSingleResult();
         } finally {
             em.close();
         }
