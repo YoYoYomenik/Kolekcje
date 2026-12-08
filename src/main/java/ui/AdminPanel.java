@@ -295,8 +295,38 @@ public class AdminPanel extends JPanel {
             return;
         }
 
-        branch.removeLaptop(laptop);
-        refreshLaptops();
+        int answer = JOptionPane.showConfirmDialog(
+                this,
+                "Czy na pewno usunąć laptop "
+                        + laptop.getBrand() + " " + laptop.getModel() + "?",
+                "Potwierdź usunięcie",
+                JOptionPane.YES_NO_OPTION
+        );
+
+        if (answer != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            boolean deleted = laptopRepository.deleteById(laptop.getId());
+
+            if (!deleted) {
+                JOptionPane.showMessageDialog(this, "Nie znaleziono laptopa w bazie.");
+                return;
+            }
+
+            refreshBranchTable();
+            selectBranchById(branch.getId());
+            refreshLaptops();
+
+        } catch (RuntimeException exception) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Nie udało się usunąć laptopa: " + exception.getMessage(),
+                    "Błąd usuwania",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     private void editLaptop() {

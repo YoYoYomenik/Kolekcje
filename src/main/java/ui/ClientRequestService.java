@@ -3,6 +3,7 @@ package ui;
 import model.Branch;
 import model.Laptop;
 import model.LaptopCondition;
+import repository.LaptopRepository;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -10,29 +11,41 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
+import model.ContactRequestEntity;
+import persistence.JpaUtil;
+
 public class ClientRequestService {
-    private final Set<Laptop> reservedLaptops =
-            Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Set<Laptop> reservedLaptops = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private final List<ContactRequest> contactRequests = new ArrayList<>();
+    private final LaptopRepository laptopRepository = new LaptopRepository();
 
     public boolean reserve(Laptop laptop) {
-        if (laptop == null || laptop.getCondition() != LaptopCondition.Sprawny) {
+        if (laptop == null) {
             return false;
         }
 
-        return reservedLaptops.add(laptop);
+        boolean reserved = laptopRepository.reserveById(laptop.getId());
+
+        if (reserved) {
+            laptop.setReserved(true);
+        }
+
+        return reserved;
     }
 
     public boolean isReserved(Laptop laptop) {
-        return reservedLaptops.contains(laptop);
+        return laptop != null && laptop.isReserved();
     }
 
-    public void requestContact(
-            Branch branch, Laptop laptop, String contact
-    ) throws InvalidContactException {
+    public void requestContact(Branch branch, Laptop laptop, String contact) throws InvalidContactException {
+
         if (branch == null || laptop == null) {
-            throw new InvalidContactException("Wybierz oddział i laptop.");
+            throw new InvalidContactException(
+                    "Wybierz oddział i laptop."
+            );
         }
 
         if (contact == null || contact.trim().isEmpty()) {
@@ -41,15 +54,68 @@ public class ClientRequestService {
             );
         }
 
-        contactRequests.add(
-                new ContactRequest(branch, laptop, contact.trim())
-        );
+        EntityManager em = JpaUtil.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+
+        try {
+            tx.begin();
+
+            Branch savedBranch = em.find(Branch.class, branch.getId());
+            Laptop savedLaptop = em.find(Laptop.class, laptop.getId());
+
+            if (savedBranch == null || savedLaptop == null) {
+                tx.rollback();
+
+                throw new InvalidContactException(
+                        "Nie znaleziono oddziału lub laptopa w bazie."
+                );
+            }
+
+            ContactRequestEntity request = new ContactRequestEntity(
+                    savedBranch,
+                    savedLaptop,
+                    contact.trim()
+            );
+
+            em.persist(request);
+            tx.commit();
+
+        } catch (RuntimeException exception) {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            throw exception;
+        } finally {
+            em.close();
+        }
     }
 
     public List<ContactRequest> getContactRequests() {
-        return Collections.unmodifiableList(
-                new ArrayList<>(contactRequests)
-        );
+        EntityManager em = JpaUtil.createEntityManager();
+
+        try {
+            List<ContactRequestEntity> savedRequests = em.createQuery(
+                    "SELECT r FROM ContactRequestEntity r " +
+                            "JOIN FETCH r.branch " +
+                            "JOIN FETCH r.laptop " +
+                            "ORDER BY r.requestedAt DESC",
+                    ContactRequestEntity.class
+            ).getResultList();
+
+            List<ContactRequest> result = new ArrayList<>();
+
+            for (ContactRequestEntity request : savedRequests) {
+                result.add(new ContactRequest(
+                        request.getBranch(),
+                        request.getLaptop(),
+                        request.getContact()
+                ));
+            }
+
+            return result;
+        } finally {
+            em.close();
+        }
     }
 
     public static class ContactRequest {

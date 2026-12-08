@@ -38,6 +38,9 @@ public class Laptop implements Comparable<Laptop>, Serializable{
     @JoinColumn(name = "branch_id", nullable = false)
     private Branch branch;
 
+    @Column(name = "reserved", nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private boolean reserved = false;
+
     // Konstruktor wymagany przez JPA/Hibernate
     protected Laptop() {
     }
@@ -135,6 +138,14 @@ public class Laptop implements Comparable<Laptop>, Serializable{
 
     public Long getId() {
         return id;
+    }
+
+    public boolean isReserved() {
+        return reserved;
+    }
+
+    public void setReserved(boolean reserved) {
+        this.reserved = reserved;
     }
 
 }

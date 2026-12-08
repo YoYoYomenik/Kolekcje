@@ -194,4 +194,33 @@ public class LaptopRepository {
             em.close();
         }
     }
+
+    public boolean reserveById(Long id) {
+        EntityManager em = JpaUtil.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+
+        try {
+            tx.begin();
+
+            Laptop laptop = em.find(Laptop.class, id);
+
+            if (laptop == null
+                    || laptop.getCondition() != LaptopCondition.Sprawny
+                    || laptop.isReserved()) {
+                tx.rollback();
+                return false;
+            }
+
+            laptop.setReserved(true);
+            tx.commit();
+            return true;
+        } catch (RuntimeException e) {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
 }

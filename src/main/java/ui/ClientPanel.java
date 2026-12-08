@@ -4,6 +4,7 @@ import model.Branch;
 import model.Laptop;
 import model.LaptopCondition;
 import model.StoreManager;
+import repository.LaptopRepository;
 
 import javax.swing.*;
 import javax.swing.table.AbstractTableModel;
@@ -18,14 +19,12 @@ public class ClientPanel extends JPanel {
     private final BranchTableModel branchModel;
     private final LaptopTableModel laptopModel;
     private final ClientRequestService requestService;
+    private final LaptopRepository laptopRepository = new LaptopRepository();
 
     private final JTable branchTable;
     private final JTable laptopTable;
 
-    public ClientPanel(
-            StoreManager storeManager,
-            ClientRequestService requestService
-    ) {
+    public ClientPanel(StoreManager storeManager, ClientRequestService requestService) {
         this.requestService = requestService;
         this.laptopModel = new LaptopTableModel(requestService);
 
@@ -133,7 +132,7 @@ public class ClientPanel extends JPanel {
                 Branch selectedBranch =
                         branchModel.getBranchAt(selectedModelRow);
 
-                laptopModel.setLaptops(selectedBranch.sortByName());
+                laptopModel.setLaptops(laptopRepository.findByBranchId(selectedBranch.getId()));
             } else {
                 laptopModel.setLaptops(Collections.emptyList());
             }
@@ -156,24 +155,45 @@ public class ClientPanel extends JPanel {
     }
 
     private void findLaptop() {
-        int viewRow = branchTable.getSelectedRow();
+        Branch branch = getSelectedBranch();
 
-        int modelRow = branchTable.convertRowIndexToModel(viewRow);
-        Branch selectedBranch = branchModel.getBranchAt(modelRow);
+        if (branch == null) {
+            return;
+        }
 
-        Laptop mostExpensiveLaptop = selectedBranch.max();
+        List<Laptop> laptops =
+                laptopRepository.findByBranchId(branch.getId());
+
+        if (laptops.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Wybrany oddział nie ma laptopów."
+            );
+            return;
+        }
+
+        Laptop mostExpensiveLaptop = null;
+
+        for (Laptop laptop : laptops) {
+            if (mostExpensiveLaptop == null
+                    || laptop.getPrice() > mostExpensiveLaptop.getPrice()) {
+                mostExpensiveLaptop = laptop;
+            }
+        }
 
         JOptionPane.showMessageDialog(
                 this,
                 "Najdroższy laptop w oddziale "
-                        + selectedBranch.getBranchName()
+                        + branch.getBranchName()
                         + ":\n"
                         + mostExpensiveLaptop.getBrand()
                         + " "
                         + mostExpensiveLaptop.getModel()
                         + "\nCena: "
                         + mostExpensiveLaptop.getPrice() + " zł",
-                "Najdroższy laptop", JOptionPane.INFORMATION_MESSAGE);
+                "Najdroższy laptop",
+                JOptionPane.INFORMATION_MESSAGE
+        );
     }
 
     private Laptop getSelectedLaptop() {

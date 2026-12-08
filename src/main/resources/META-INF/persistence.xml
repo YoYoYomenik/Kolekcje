@@ -9,6 +9,7 @@
 
         <class>model.Branch</class>
         <class>model.Laptop</class>
+        <class>model.ContactRequestEntity</class>
 
         <properties>
             <property name="jakarta.persistence.jdbc.driver" value="org.h2.Driver"/>
