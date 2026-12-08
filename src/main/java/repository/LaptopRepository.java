@@ -164,4 +164,34 @@ public class LaptopRepository {
             em.close();
         }
     }
+
+    public boolean updatePriceAndCondition(
+            Long id, double price, LaptopCondition condition
+    ) {
+        EntityManager em = JpaUtil.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+
+        try {
+            tx.begin();
+
+            Laptop laptop = em.find(Laptop.class, id);
+            if (laptop == null) {
+                tx.rollback();
+                return false;
+            }
+
+            laptop.setPrice(price);
+            laptop.setCondition(condition);
+
+            tx.commit();
+            return true;
+        } catch (RuntimeException e) {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
 }

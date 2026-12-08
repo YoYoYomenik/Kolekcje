@@ -301,8 +301,12 @@ public class AdminPanel extends JPanel {
 
     private void editLaptop() {
         Laptop laptop = getSelectedLaptop();
-
         if (laptop == null) {
+            return;
+        }
+
+        Branch branch = getSelectedBranch();
+        if (branch == null) {
             return;
         }
 
@@ -332,9 +336,12 @@ public class AdminPanel extends JPanel {
         }
 
         try {
-            double newPrice = Double.parseDouble(priceField.getText().trim());
+            // Zamiana przecinka pozwala wpisać np. 2499,99
+            double newPrice = Double.parseDouble(
+                    priceField.getText().trim().replace(',', '.')
+            );
 
-            if (newPrice <= 0) {
+            if (!Double.isFinite(newPrice) || newPrice <= 0) {
                 JOptionPane.showMessageDialog(
                         this,
                         "Cena musi być większa od zera."
@@ -342,15 +349,38 @@ public class AdminPanel extends JPanel {
                 return;
             }
 
-            laptop.setPrice(newPrice);
-            laptop.setCondition((LaptopCondition) conditionBox.getSelectedItem());
+            LaptopCondition newCondition =
+                    (LaptopCondition) conditionBox.getSelectedItem();
 
+            boolean updated = laptopRepository.updatePriceAndCondition(
+                    laptop.getId(),
+                    newPrice,
+                    newCondition
+            );
+
+            if (!updated) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Nie znaleziono laptopa w bazie."
+                );
+                return;
+            }
+
+            refreshBranchTable();
+            selectBranchById(branch.getId());
             refreshLaptops();
 
         } catch (NumberFormatException exception) {
             JOptionPane.showMessageDialog(
                     this,
                     "Cena musi być poprawną liczbą."
+            );
+        } catch (RuntimeException exception) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Nie udało się zapisać zmian: " + exception.getMessage(),
+                    "Błąd edycji",
+                    JOptionPane.ERROR_MESSAGE
             );
         }
     }
