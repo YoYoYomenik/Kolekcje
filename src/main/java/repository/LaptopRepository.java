@@ -2,6 +2,14 @@ package repository;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.Tuple;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Root;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 import model.Branch;
 import model.Laptop;
@@ -95,6 +103,47 @@ public class LaptopRepository {
                     )
                     .setParameter("phrase", phrase)
                     .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<Laptop> searchByBranch(Long branchId, String text, LaptopCondition condition) {
+        EntityManager em = JpaUtil.createEntityManager();
+
+        try {
+            StringBuilder jpql = new StringBuilder(
+                    "SELECT l FROM Laptop l WHERE l.branch.id = :branchId"
+            );
+
+            if (text != null && !text.isBlank()) {
+                jpql.append(
+                        " AND (LOWER(l.model) LIKE :phrase " +
+                                "OR LOWER(l.brand) LIKE :phrase)"
+                );
+            }
+
+            if (condition != null) {
+                jpql.append(" AND l.condition = :condition");
+            }
+
+            jpql.append(" ORDER BY LOWER(l.model)");
+
+            var query = em.createQuery(jpql.toString(), Laptop.class)
+                    .setParameter("branchId", branchId);
+
+            if (text != null && !text.isBlank()) {
+                query.setParameter(
+                        "phrase",
+                        "%" + text.trim().toLowerCase() + "%"
+                );
+            }
+
+            if (condition != null) {
+                query.setParameter("condition", condition);
+            }
+
+            return query.getResultList();
         } finally {
             em.close();
         }
@@ -204,9 +253,7 @@ public class LaptopRepository {
 
             Laptop laptop = em.find(Laptop.class, id);
 
-            if (laptop == null
-                    || laptop.getCondition() != LaptopCondition.Sprawny
-                    || laptop.isReserved()) {
+            if (laptop == null || laptop.isReserved() || laptop.getCondition() != LaptopCondition.Sprawny) {
                 tx.rollback();
                 return false;
             }
@@ -219,6 +266,44 @@ public class LaptopRepository {
                 tx.rollback();
             }
             throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Criteria API z GROUP BY:
+     * zwraca liczbę laptopów każdego stanu w podanym oddziale.
+     */
+    public Map<LaptopCondition, Long> countByConditionForBranch(Long branchId) {
+        EntityManager em = JpaUtil.createEntityManager();
+
+        try {
+            CriteriaBuilder cb = em.getCriteriaBuilder();
+            CriteriaQuery<Tuple> query = cb.createTupleQuery();
+            Root<Laptop> laptop = query.from(Laptop.class);
+
+            var condition = laptop.get("condition");
+            Expression<Long> count = cb.count(laptop);
+
+            query.multiselect(
+                            condition.alias("condition"),
+                            count.alias("count")
+                    )
+                    .where(cb.equal(laptop.get("branch").get("id"), branchId))
+                    .groupBy(condition);
+
+            Map<LaptopCondition, Long> result =
+                    new EnumMap<>(LaptopCondition.class);
+
+            for (Tuple row : em.createQuery(query).getResultList()) {
+                result.put(
+                        row.get("condition", LaptopCondition.class),
+                        row.get("count", Long.class)
+                );
+            }
+
+            return result;
         } finally {
             em.close();
         }

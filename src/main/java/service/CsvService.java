@@ -7,61 +7,57 @@ import model.LaptopCondition;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public class CsvService {
-
-    private static final String HEADER = "branch_name;capacity;model;brand;condition;year;price;" + "serial_number;processor;graphics_card;ram";
 
     public void exportBranch(Branch branch, String fileName)
             throws IOException {
 
         Path path = Path.of(fileName);
 
-        try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+        try (BufferedWriter writer =
+                     Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
 
-            writer.write(HEADER);
+            List<Field> columns = getCsvFields();
+            List<String> headers = new ArrayList<>();
+
+            for (Field field : columns) {
+                CsvColumn annotation = field.getAnnotation(CsvColumn.class);
+                headers.add(escapeCsv(annotation.header()));
+            }
+
+            writer.write(String.join(";", headers));
             writer.newLine();
 
             List<Laptop> laptops = branch.getLaptops();
 
-            // Nawet pusty oddział zapisujemy, aby jego nazwa i pojemność
-            // również trafiły do pliku.
+            // Pusty oddział też musi mieć wiersz w pliku,
+            // żeby zachować jego nazwę i pojemność.
             if (laptops.isEmpty()) {
-                writer.write(csvRow(branch.getBranchName(), String.valueOf(branch.getMaxCapacity()), "", "", "", "", "", "", "", "", ""));
+                writer.write(buildRow(columns, branch, null));
                 writer.newLine();
                 return;
             }
 
             for (Laptop laptop : laptops) {
-                writer.write(csvRow(
-                        branch.getBranchName(),
-                        String.valueOf(branch.getMaxCapacity()),
-                        laptop.getModel(),
-                        laptop.getBrand(),
-                        laptop.getCondition().name(),
-                        String.valueOf(laptop.getYear()),
-                        String.valueOf(laptop.getPrice()),
-                        laptop.getSerialNumber(),
-                        laptop.getProcessor(),
-                        laptop.getGraphicsCard(),
-                        String.valueOf(laptop.getRam())
-                ));
+                writer.write(buildRow(columns, branch, laptop));
                 writer.newLine();
             }
         }
     }
 
-    public Branch importBranch(String fileName)
-            throws IOException {
-
+    public Branch importBranch(String fileName) throws IOException {
         Path path = Path.of(fileName);
 
-        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+        try (BufferedReader reader =
+                     Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
 
             String header = reader.readLine();
 
@@ -72,20 +68,24 @@ public class CsvService {
             String line = reader.readLine();
 
             if (line == null) {
-                throw new IOException("Plik CSV nie zawiera danych oddziału.");
+                throw new IOException(
+                        "Plik CSV nie zawiera danych oddziału."
+                );
             }
 
             List<String> firstRow = parseCsvRow(line);
 
-            if (firstRow.size() != 11) {
-                throw new IOException("Nieprawidłowy format wiersza CSV. " + "Oczekiwano 11 kolumn, znaleziono: " + firstRow.size());
+            if (firstRow.size() != 12) {
+                throw new IOException(
+                        "Nieprawidłowy format CSV. Oczekiwano 12 kolumn, znaleziono: "
+                                + firstRow.size()
+                );
             }
 
             String branchName = firstRow.get(0);
             int capacity = Integer.parseInt(firstRow.get(1));
 
             Branch branch = new Branch(branchName, capacity);
-
             addLaptopFromRow(branch, firstRow);
 
             while ((line = reader.readLine()) != null) {
@@ -95,12 +95,16 @@ public class CsvService {
 
                 List<String> row = parseCsvRow(line);
 
-                if (row.size() != 11) {
-                    throw new IOException("Nieprawidłowa liczba kolumn w wierszu: " + line);
+                if (row.size() != 12) {
+                    throw new IOException(
+                            "Nieprawidłowa liczba kolumn w wierszu: " + line
+                    );
                 }
 
                 if (!row.get(0).equals(branchName)) {
-                    throw new IOException("Plik zawiera dane więcej niż jednego oddziału.");
+                    throw new IOException(
+                            "Plik zawiera dane więcej niż jednego oddziału."
+                    );
                 }
 
                 addLaptopFromRow(branch, row);
@@ -108,9 +112,16 @@ public class CsvService {
 
             return branch;
         } catch (NumberFormatException e) {
-            throw new IOException("W pliku CSV jest nieprawidłowa liczba, np. rok, cena " + "albo pojemność.", e);
+            throw new IOException(
+                    "W pliku CSV jest nieprawidłowa liczba, np. rok, cena "
+                            + "albo pojemność.",
+                    e
+            );
         } catch (IllegalArgumentException e) {
-            throw new IOException("Nieprawidłowa wartość w pliku CSV, np. stan laptopa.", e);
+            throw new IOException(
+                    "Nieprawidłowa wartość w pliku CSV, np. stan laptopa.",
+                    e
+            );
         }
     }
 
@@ -124,33 +135,85 @@ public class CsvService {
 
         Laptop laptop = new Laptop(
                 model,
-                row.get(3),
+                row.get(3),                       // marka
                 LaptopCondition.valueOf(row.get(4)),
-                Integer.parseInt(row.get(5)),
-                Double.parseDouble(row.get(6)),
-                row.get(7),
-                row.get(8),
-                row.get(9),
-                Integer.parseInt(row.get(10))
+                Integer.parseInt(row.get(5)),     // rok
+                Double.parseDouble(row.get(6)),   // cena
+                row.get(7),                       // numer serwisowy
+                row.get(8),                       // procesor
+                row.get(9),                       // karta graficzna
+                Integer.parseInt(row.get(10))    // RAM
         );
+
+        if (!row.get(11).isBlank()) {
+            laptop.setReserved(Boolean.parseBoolean(row.get(11)));
+        }
 
         branch.addLaptop(laptop);
     }
 
-    private String csvRow(String... values) {
-        List<String> escapedValues = new ArrayList<>();
+    private List<Field> getCsvFields() {
+        List<Field> fields = new ArrayList<>();
 
-        for (String value : values) {
-            escapedValues.add(escapeCsv(value == null ? "" : value));
+        for (Field field : Branch.class.getDeclaredFields()) {
+            if (field.isAnnotationPresent(CsvColumn.class)) {
+                fields.add(field);
+            }
         }
 
-        return String.join(";", escapedValues);
+        for (Field field : Laptop.class.getDeclaredFields()) {
+            if (field.isAnnotationPresent(CsvColumn.class)) {
+                fields.add(field);
+            }
+        }
+
+        fields.sort(Comparator.comparingInt(
+                field -> field.getAnnotation(CsvColumn.class).order()
+        ));
+
+        return fields;
+    }
+
+    private String buildRow(
+            List<Field> fields,
+            Branch branch,
+            Laptop laptop
+    ) throws IOException {
+        List<String> values = new ArrayList<>();
+
+        try {
+            for (Field field : fields) {
+                field.setAccessible(true);
+
+                Object value;
+
+                if (field.getDeclaringClass() == Branch.class) {
+                    value = field.get(branch);
+                } else {
+                    value = laptop == null ? "" : field.get(laptop);
+                }
+
+                values.add(
+                        escapeCsv(value == null ? "" : value.toString())
+                );
+            }
+        } catch (IllegalAccessException e) {
+            throw new IOException(
+                    "Nie udało się odczytać pola oznaczonego @CsvColumn.",
+                    e
+            );
+        }
+
+        return String.join(";", values);
     }
 
     private String escapeCsv(String value) {
         String escaped = value.replace("\"", "\"\"");
 
-        if (escaped.contains(";") || escaped.contains("\"") || escaped.contains("\n") || escaped.contains("\r")) {
+        if (escaped.contains(";")
+                || escaped.contains("\"")
+                || escaped.contains("\n")
+                || escaped.contains("\r")) {
             return "\"" + escaped + "\"";
         }
 
@@ -166,7 +229,9 @@ public class CsvService {
             char current = line.charAt(i);
 
             if (current == '"') {
-                if (insideQuotes && i + 1 < line.length() && line.charAt(i + 1) == '"') {
+                if (insideQuotes
+                        && i + 1 < line.length()
+                        && line.charAt(i + 1) == '"') {
                     value.append('"');
                     i++;
                 } else {
@@ -181,7 +246,9 @@ public class CsvService {
         }
 
         if (insideQuotes) {
-            throw new IOException("Niedomknięty cudzysłów w wierszu CSV.");
+            throw new IOException(
+                    "Niedomknięty cudzysłów w wierszu CSV."
+            );
         }
 
         values.add(value.toString());

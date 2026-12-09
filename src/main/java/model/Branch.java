@@ -1,10 +1,12 @@
 package model;
+import service.CsvColumn;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Comparator;
 import java.util.Locale;
 import java.util.Collections;
 import java.io.Serializable;
+
 
 import jakarta.persistence.*;
 
@@ -18,9 +20,13 @@ public class Branch implements Serializable{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @CsvColumn(header = "branch_name", order = 1)
     private String branchName;
+
     @OneToMany(mappedBy = "branch")
     private List<Laptop> laptopList;
+
+    @CsvColumn(header = "capacity", order = 2)
     private int maxCapacity;
 
     protected Branch() {

@@ -9,6 +9,9 @@ import service.SerializationService;
 import java.io.IOException;
 import service.CsvService;
 import java.io.IOException;
+import service.CsvService;
+import service.SerializationService;
+import java.io.IOException;
 
 
 public class StoreManager {
@@ -76,13 +79,17 @@ public class StoreManager {
         return serializationService.loadBranches(fileName);
     }
 
-    public void exportBranchToCsv(Branch branch, String fileName)
+    public void exportBranchToCsv(Long branchId, String fileName)
             throws IOException {
+        // Metoda repozytorium pobiera oddział razem z laptopami z bazy.
+        Branch branch = branchRepository.findByIdWithLaptops(branchId);
         csvService.exportBranch(branch, fileName);
     }
 
     public Branch importBranchFromCsv(String fileName)
             throws IOException {
-        return csvService.importBranch(fileName);
+        Branch branch = csvService.importBranch(fileName);
+        branchRepository.addWithLaptops(branch);
+        return branch;
     }
 }

@@ -12,6 +12,8 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import persistence.JpaUtil;
+import java.io.IOException;
+import javax.swing.JFileChooser;
 
 public class AdminPanel extends JPanel {
 
@@ -26,6 +28,7 @@ public class AdminPanel extends JPanel {
 
     private final BranchRepository branchRepository = new BranchRepository();
     private final LaptopRepository laptopRepository = new LaptopRepository();
+    private final RatingRepository ratingRepository = new RatingRepository();
 
     public AdminPanel(StoreManager storeManager, ClientRequestService requestService) {
         this.storeManager = storeManager;
@@ -33,7 +36,7 @@ public class AdminPanel extends JPanel {
 
         setLayout(new BorderLayout(8, 8));
 
-        branchModel = new BranchTableModel(branchRepository.findAllWithLaptops());
+        branchModel = new BranchTableModel(branchRepository.findAllWithLaptops(), ratingRepository.findStatisticsByBranch());
         laptopModel = new LaptopTableModel(requestService);
 
         branchTable = new JTable(branchModel);
@@ -50,7 +53,11 @@ public class AdminPanel extends JPanel {
         JButton removeLaptopButton = new JButton("Usuń laptop");
         JButton editLaptopButton = new JButton("Edytuj cenę i stan");
         JButton requestsButton = new JButton("Prośby o kontakt");
+        JButton exportCsvButton = new JButton("Eksport CSV");
+        JButton importCsvButton = new JButton("Import CSV");
 
+        buttonsPanel.add(exportCsvButton);
+        buttonsPanel.add(importCsvButton);
         buttonsPanel.add(addBranchButton);
         buttonsPanel.add(removeBranchButton);
         buttonsPanel.add(addLaptopButton);
@@ -93,6 +100,15 @@ public class AdminPanel extends JPanel {
         removeLaptopButton.addActionListener(event -> removeLaptop());
         editLaptopButton.addActionListener(event -> editLaptop());
         requestsButton.addActionListener(event -> showContactRequests());
+
+        exportCsvButton.addActionListener(
+                event -> exportSelectedBranchCsv()
+        );
+
+        importCsvButton.addActionListener(
+                event -> importBranchCsv()
+        );
+
 
         if (branchModel.getRowCount() > 0) {
             branchTable.setRowSelectionInterval(0, 0);
@@ -450,7 +466,7 @@ public class AdminPanel extends JPanel {
     }
 
     private void refreshBranches() {
-        branchModel.setBranches(storeManager.getBranches());
+        branchModel.setBranches(branchRepository.findAllWithLaptops(), ratingRepository.findStatisticsByBranch());
 
         if (branchModel.getRowCount() > 0) {
             branchTable.setRowSelectionInterval(0, 0);
@@ -480,21 +496,118 @@ public class AdminPanel extends JPanel {
         }
     }
 
-    private void refreshBranchTable() {
-        branchModel.setBranches(branchRepository.findAllWithLaptops());
-    }
+    private void exportSelectedBranchCsv() {
+        Branch branch = getSelectedBranch();
 
-    private static class BranchTableModel extends AbstractTableModel {
-        private final String[] columns = {"Oddział", "Zapełnienie (%)"};
-        private final List<Branch> branches = new ArrayList<>();
-
-        private BranchTableModel(List<Branch> branches) {
-            setBranches(branches);
+        if (branch == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Najpierw wybierz oddział."
+            );
+            return;
         }
 
-        private void setBranches(List<Branch> newBranches) {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Zapisz oddział do pliku CSV");
+        chooser.setSelectedFile(
+                new java.io.File(branch.getBranchName() + ".csv")
+        );
+
+        if (chooser.showSaveDialog(this)
+                != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        try {
+            storeManager.exportBranchToCsv(
+                    branch.getId(),
+                    chooser.getSelectedFile().getAbsolutePath()
+            );
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Eksport oddziału zakończony."
+            );
+        } catch (IOException | RuntimeException exception) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Nie udało się wyeksportować CSV: "
+                            + exception.getMessage(),
+                    "Błąd eksportu",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    private void importBranchCsv() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Wybierz plik CSV oddziału");
+
+        if (chooser.showOpenDialog(this)
+                != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        try {
+            storeManager.importBranchFromCsv(
+                    chooser.getSelectedFile().getAbsolutePath()
+            );
+
+            refreshBranchTable();
+
+            if (branchModel.getRowCount() > 0) {
+                branchTable.setRowSelectionInterval(0, 0);
+            }
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Import oddziału zakończony."
+            );
+        } catch (IOException | RuntimeException exception) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Nie udało się zaimportować CSV: "
+                            + exception.getMessage(),
+                    "Błąd importu",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    private void refreshBranchTable() {
+        branchModel.setBranches(branchRepository.findAllWithLaptops(), ratingRepository.findStatisticsByBranch());
+    }
+
+    private static class BranchTableModel
+            extends AbstractTableModel {
+
+        private final String[] columns = {
+                "Oddział",
+                "Zapełnienie (%)",
+                "Liczba ocen",
+                "Średnia ocena"
+        };
+
+        private final List<Branch> branches =
+                new ArrayList<>();
+
+        private java.util.Map<Long, RatingRepository.RatingStats> ratingStats =
+                java.util.Collections.emptyMap();
+
+        private BranchTableModel(
+                List<Branch> branches,
+                java.util.Map<Long, RatingRepository.RatingStats> ratingStats
+        ) {
+            setBranches(branches, ratingStats);
+        }
+
+        private void setBranches(
+                List<Branch> newBranches,
+                java.util.Map<Long, RatingRepository.RatingStats> newRatingStats
+        ) {
             branches.clear();
             branches.addAll(newBranches);
+            ratingStats = new java.util.HashMap<>(newRatingStats);
             fireTableDataChanged();
         }
 
@@ -520,17 +633,25 @@ public class AdminPanel extends JPanel {
         @Override
         public Object getValueAt(int row, int column) {
             Branch branch = branches.get(row);
+            RatingRepository.RatingStats stats =
+                    ratingStats.get(branch.getId());
 
-            if (column == 0) {
-                return branch.getBranchName();
-            }
-
-            return branch.getCapacity();
+            return switch (column) {
+                case 0 -> branch.getBranchName();
+                case 1 -> branch.getCapacity();
+                case 2 -> stats == null ? 0L : stats.getCount();
+                case 3 -> stats == null ? null : stats.getAverage();
+                default -> "";
+            };
         }
 
         @Override
         public Class<?> getColumnClass(int column) {
-            return column == 1 ? Double.class : String.class;
+            return switch (column) {
+                case 1, 3 -> Double.class;
+                case 2 -> Long.class;
+                default -> String.class;
+            };
         }
     }
 

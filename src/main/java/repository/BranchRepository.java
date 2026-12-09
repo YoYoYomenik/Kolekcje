@@ -73,4 +73,35 @@ public class BranchRepository {
             em.close();
         }
     }
+
+    public void addWithLaptops(Branch branch) {
+        EntityManager em = JpaUtil.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+
+        try {
+            tx.begin();
+
+            // Zapamiętujemy laptopy, bo najpierw zapisujemy sam oddział.
+            List<Laptop> laptops = new ArrayList<>(branch.getLaptops());
+            branch.getLaptops().clear();
+
+            em.persist(branch);
+
+            // Zapisujemy laptopy i ustawiamy relację laptop -> oddział.
+            for (Laptop laptop : laptops) {
+                laptop.setBranch(branch);
+                em.persist(laptop);
+                branch.getLaptops().add(laptop);
+            }
+
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
 }

@@ -1,33 +1,28 @@
 package ui;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
 import model.Branch;
+import model.ContactRequestEntity;
 import model.Laptop;
-import model.LaptopCondition;
+import persistence.JpaUtil;
 import repository.LaptopRepository;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Set;
-
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
-import model.ContactRequestEntity;
-import persistence.JpaUtil;
 
 public class ClientRequestService {
-    private final Set<Laptop> reservedLaptops = Collections.newSetFromMap(new IdentityHashMap<>());
 
-    private final List<ContactRequest> contactRequests = new ArrayList<>();
-    private final LaptopRepository laptopRepository = new LaptopRepository();
+    private final LaptopRepository laptopRepository =
+            new LaptopRepository();
 
     public boolean reserve(Laptop laptop) {
-        if (laptop == null) {
+        if (laptop == null || laptop.getId() == null) {
             return false;
         }
 
-        boolean reserved = laptopRepository.reserveById(laptop.getId());
+        boolean reserved =
+                laptopRepository.reserveById(laptop.getId());
 
         if (reserved) {
             laptop.setReserved(true);
@@ -40,8 +35,11 @@ public class ClientRequestService {
         return laptop != null && laptop.isReserved();
     }
 
-    public void requestContact(Branch branch, Laptop laptop, String contact) throws InvalidContactException {
-
+    public void requestContact(
+            Branch branch,
+            Laptop laptop,
+            String contact
+    ) throws InvalidContactException {
         if (branch == null || laptop == null) {
             throw new InvalidContactException(
                     "Wybierz oddział i laptop."
@@ -60,31 +58,32 @@ public class ClientRequestService {
         try {
             tx.begin();
 
-            Branch savedBranch = em.find(Branch.class, branch.getId());
-            Laptop savedLaptop = em.find(Laptop.class, laptop.getId());
+            Branch managedBranch =
+                    em.find(Branch.class, branch.getId());
+            Laptop managedLaptop =
+                    em.find(Laptop.class, laptop.getId());
 
-            if (savedBranch == null || savedLaptop == null) {
+            if (managedBranch == null || managedLaptop == null) {
                 tx.rollback();
-
                 throw new InvalidContactException(
                         "Nie znaleziono oddziału lub laptopa w bazie."
                 );
             }
 
-            ContactRequestEntity request = new ContactRequestEntity(
-                    savedBranch,
-                    savedLaptop,
-                    contact.trim()
-            );
+            ContactRequestEntity request =
+                    new ContactRequestEntity(
+                            managedBranch,
+                            managedLaptop,
+                            contact.trim()
+                    );
 
             em.persist(request);
             tx.commit();
-
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException e) {
             if (tx.isActive()) {
                 tx.rollback();
             }
-            throw exception;
+            throw e;
         } finally {
             em.close();
         }
@@ -94,22 +93,25 @@ public class ClientRequestService {
         EntityManager em = JpaUtil.createEntityManager();
 
         try {
-            List<ContactRequestEntity> savedRequests = em.createQuery(
-                    "SELECT r FROM ContactRequestEntity r " +
-                            "JOIN FETCH r.branch " +
-                            "JOIN FETCH r.laptop " +
-                            "ORDER BY r.requestedAt DESC",
-                    ContactRequestEntity.class
-            ).getResultList();
+            List<ContactRequestEntity> entities =
+                    em.createQuery(
+                            "SELECT r FROM ContactRequestEntity r " +
+                                    "JOIN FETCH r.branch " +
+                                    "JOIN FETCH r.laptop " +
+                                    "ORDER BY r.requestedAt DESC",
+                            ContactRequestEntity.class
+                    ).getResultList();
 
             List<ContactRequest> result = new ArrayList<>();
 
-            for (ContactRequestEntity request : savedRequests) {
-                result.add(new ContactRequest(
-                        request.getBranch(),
-                        request.getLaptop(),
-                        request.getContact()
-                ));
+            for (ContactRequestEntity entity : entities) {
+                result.add(
+                        new ContactRequest(
+                                entity.getBranch(),
+                                entity.getLaptop(),
+                                entity.getContact()
+                        )
+                );
             }
 
             return result;
@@ -123,7 +125,11 @@ public class ClientRequestService {
         private final Laptop laptop;
         private final String contact;
 
-        public ContactRequest(Branch branch, Laptop laptop, String contact) {
+        public ContactRequest(
+                Branch branch,
+                Laptop laptop,
+                String contact
+        ) {
             this.branch = branch;
             this.laptop = laptop;
             this.contact = contact;

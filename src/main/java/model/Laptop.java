@@ -1,5 +1,6 @@
 package model;
 import java.util.Comparator;
+import service.CsvColumn;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -19,27 +20,44 @@ public class Laptop implements Comparable<Laptop>, Serializable{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-
+    @CsvColumn(header = "model", order = 3)
     private String model;
+
+    @CsvColumn(header = "brand", order = 4)
     private String brand;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @CsvColumn(header = "condition", order = 5)
     private LaptopCondition condition;
 
     @Column(name = "production_year", nullable = false)
+    @CsvColumn(header = "year", order = 6)
     private int year;
+
+    @CsvColumn(header = "price", order = 7)
     private double price;
+
+    @CsvColumn(header = "serial_number", order = 8)
     private String ServiceTag;
+
+    @CsvColumn(header = "processor", order = 9)
     private String cpu;
+
+    @CsvColumn(header = "graphics_card", order = 10)
     private String gpu;
+
+    @CsvColumn(header = "ram", order = 11)
     private int ramGB;
+
+    @CsvColumn(header = "reserved", order = 12)
+    @Column(name = "is_reserved", nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE NOT NULL")
+    private boolean reserved = false;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "branch_id", nullable = false)
     private Branch branch;
 
-    @Column(name = "reserved", nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
-    private boolean reserved = false;
 
     // Konstruktor wymagany przez JPA/Hibernate
     protected Laptop() {
