@@ -53,6 +53,27 @@ public class CsvService {
         }
     }
 
+    public String priceList(List<Branch> branches) {
+        List<Field> columns = getCsvFields();
+        List<String> headers = new ArrayList<>();
+        for (Field field : columns) {
+            headers.add(escapeCsv(field.getAnnotation(CsvColumn.class).header()));
+        }
+        StringBuilder csv = new StringBuilder(String.join(";", headers)).append("\r\n");
+        try {
+            for (Branch branch : branches) {
+                if (branch.getLaptops().isEmpty()) {
+                    csv.append(buildRow(columns, branch, null)).append("\r\n");
+                }
+                for (Laptop laptop : branch.getLaptops()) {
+                    csv.append(buildRow(columns, branch, laptop)).append("\r\n");
+                }
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return csv.toString();
+    }
     public Branch importBranch(String fileName) throws IOException {
         Path path = Path.of(fileName);
 
