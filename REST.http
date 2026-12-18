@@ -1,0 +1,65 @@
+@api = http://127.0.0.1:8080/api
+
+### Utwórz oddział
+POST {{api}}/branch
+Content-Type: application/json
+
+{"branchName":"Radomsko REST","maxCapacity":12}
+
+> {% client.global.set("branchId", response.body.id); %}
+
+### Dodaj laptop
+POST {{api}}/laptop
+Content-Type: application/json
+
+{
+  "branchId": {{branchId}},
+  "brand": "Lenovo",
+  "model": "X1",
+  "year": 2024,
+  "condition": "Sprawny",
+  "price": 3200,
+  "serialNumber": "ABC123",
+  "processor": "i5",
+  "graphicsCard": "Iris",
+  "ram": 16
+}
+
+> {% client.global.set("laptopId", response.body.id); %}
+
+### Szczegóły
+GET {{api}}/laptop/{{laptopId}}
+
+### Lista oddziałów
+GET {{api}}/storemanager
+
+### Oddział
+GET {{api}}/branch/{{branchId}}
+
+### Laptopy
+GET {{api}}/branch/{{branchId}}/laptop
+
+### Zapełnienie w procentach
+GET {{api}}/branch/{{branchId}}/fill
+
+### Cennik oddziału
+GET {{api}}/branch/{{branchId}}/csv
+
+### Wszystkie cenniki
+GET {{api}}/branch/csv
+
+### Dodaj ocenę
+POST {{api}}/rating
+Content-Type: application/json
+
+{"branchId":{{branchId}},"score":5,"comment":"Super obsługa"}
+
+### Oceny
+GET {{api}}/branch/{{branchId}}/rating
+
+### Usuń testowy laptop i powiązane zgłoszenia
+DELETE {{api}}/laptop/{{laptopId}}
+
+### Usuń testowy oddział wraz z laptopami, zgłoszeniami i ocenami
+DELETE {{api}}/branch/{{branchId}}
+
